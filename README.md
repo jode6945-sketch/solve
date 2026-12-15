@@ -1,6 +1,14 @@
-# AI Mechanics Solver — Personal Vercel Edition
+# AI Mechanics Solver — Personal Vercel Edition (v4.1)
 
 Arabic RTL web app for solving Engineering Mechanics / Statics questions from an uploaded image.
+
+## Answer formatting (v4.1)
+
+- AI answers are rendered with full Markdown support: headings, bold/italic text, lists, horizontal rules, tables, quotations, links, and code blocks.
+- LaTeX is rendered with KaTeX, including `\(...\)`, `\[...\]`, `$$...$$`, and common equation environments.
+- The renderer repairs common model formatting mistakes such as `\*\*bold\*\*` and a line containing `\---`.
+- Markdown output is sanitized with DOMPurify before it is inserted into the page. Math delimiters are protected during Markdown parsing so Markdown does not remove LaTeX backslashes.
+- Pinned browser libraries are loaded from jsDelivr. The app needs an internet connection to load those rendering libraries and to call Gemini/OpenRouter. If a CDN library fails to load, a safe basic Markdown fallback remains available; LaTeX may then appear as source notation.
 
 ## Included providers
 
@@ -64,6 +72,14 @@ You may configure only one provider key if you do not use the other. Add variabl
 - Or type a different API key in the optional field; it overrides the Vercel key for that request only.
 - For another OpenAI-compatible vision provider, select the custom provider, enter its HTTPS API base URL, model ID, and API key.
 - Upload a statics question image and press **حل المسألة الآن**.
+
+## Check the project locally
+
+Run the syntax and answer-renderer tests:
+
+```bash
+npm run check
+```
 
 ## Local development
 

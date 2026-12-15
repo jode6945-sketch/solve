@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101827">
   <meta name="description" content="حل مسائل الاستاتيكا والميكانيك الهندسي من الصور باستخدام Gemini أو OpenRouter.">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
   <title>AI Mechanics Solver</title>
   <style>
     :root { color-scheme: dark; --bg:#0b1220; --panel:#111c2e; --panel2:#16243a; --line:#263750; --text:#edf3fb; --muted:#a7b6ca; --accent:#55b6d8; --accent2:#8bd6ed; --danger:#ff8585; --ok:#8ce2b3; }
@@ -46,6 +47,18 @@
     .answer code { background:#1c2e45; padding:2px 5px; border-radius:5px; }
     .answer h1,.answer h2,.answer h3 { font-size:1.08em; margin:1em 0 .4em; }
     .answer ul,.answer ol { padding-right:24px; }
+    .answer hr { border:0; border-top:1px solid #405571; margin:1.25em 0; }
+    .answer blockquote { margin:1em 0; padding:.6em 1em; border-right:3px solid var(--accent); background:#122238; border-radius:8px; color:#dce9f7; }
+    .answer table { display:block; max-width:100%; overflow-x:auto; border-collapse:collapse; direction:rtl; }
+    .answer th,.answer td { border:1px solid #3a506c; padding:8px 10px; text-align:right; }
+    .answer th { background:#1a2d45; }
+    .answer a { color:#83d7f2; text-decoration:underline; }
+    .answer img { max-width:100%; height:auto; }
+    .answer .katex { direction:ltr; unicode-bidi:isolate; font-size:1.04em; }
+    .answer .katex-display { direction:ltr; overflow-x:auto; overflow-y:hidden; text-align:center; padding:.35em 0; margin:.75em 0; }
+    .answer .katex-display > .katex { white-space:normal; }
+    .answer pre { direction:ltr; text-align:left; overflow:auto; padding:12px; border-radius:9px; background:#07101d; }
+    .answer pre code { background:transparent; padding:0; }
     .footer { color:var(--muted); font-size:12px; margin:16px 4px 0; }
     @media(max-width:650px){ .wrap{margin:22px auto 40px}.panel{padding:16px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto} }
   </style>
@@ -126,6 +139,12 @@
     <p class="footer">تنبيه: راجع اتجاهات الأسهم والقيم والوحدات والنتائج؛ قد يخطئ نموذج الذكاء الاصطناعي في قراءة الرسومات الهندسية أو الكتابة اليدوية.</p>
   </main>
 
+  <!-- Markdown parser + HTML sanitizer + LaTeX renderer. Versions are pinned for repeatable deployments. -->
+  <script src="https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.umd.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous"></script>
+  <script src="/answer-renderer.js"></script>
   <script>
     (() => {
       const $ = (id) => document.getElementById(id);
@@ -237,42 +256,6 @@
         return { base64, mimeType: 'image/jpeg', size: blob.size };
       }
 
-      function escapeHtml(value) {
-        return value.replace(/[&<>"']/g, (char) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
-      }
-
-      function renderMarkdownLite(markdown) {
-        const escaped = escapeHtml(markdown);
-        const lines = escaped.split(/\r?\n/);
-        const html = [];
-        let inList = false;
-        let inCode = false;
-        for (const line of lines) {
-          if (line.startsWith('```')) {
-            if (inList) { html.push('</ul>'); inList = false; }
-            html.push(inCode ? '</code></pre>' : '<pre><code>');
-            inCode = !inCode;
-            continue;
-          }
-          if (inCode) { html.push(line + '\n'); continue; }
-          const heading = line.match(/^(#{1,3})\s+(.+)$/);
-          const item = line.match(/^\s*[-*]\s+(.+)$/);
-          if (heading) {
-            if (inList) { html.push('</ul>'); inList = false; }
-            const level = heading[1].length;
-            html.push(`<h${level}>${heading[2]}</h${level}>`);
-          } else if (item) {
-            if (!inList) { html.push('<ul>'); inList = true; }
-            html.push(`<li>${item[1]}</li>`);
-          } else {
-            if (inList) { html.push('</ul>'); inList = false; }
-            if (line.trim()) html.push(`<p>${line}</p>`);
-          }
-        }
-        if (inList) html.push('</ul>');
-        if (inCode) html.push('</code></pre>');
-        return html.join('');
-      }
 
       $('solveBtn').addEventListener('click', async () => {
         if (!selectedFile) { setStatus('اختَر صورة المسألة أولاً.', 'error'); return; }
@@ -308,7 +291,8 @@
           if (!response.ok) throw new Error(data.error || `فشل الطلب (HTTP ${response.status}).`);
           if (!data.answer) throw new Error('وصل رد فارغ من الخادم.');
           latestAnswer = data.answer;
-          answerBox.innerHTML = renderMarkdownLite(latestAnswer);
+          answerBox.innerHTML = window.AnswerRenderer.renderMarkdown(latestAnswer);
+          window.AnswerRenderer.renderMath(answerBox);
           resultBox.classList.add('show');
           setStatus(`اكتمل الحل عبر ${data.provider === 'gemini' ? 'Gemini' : data.provider === 'openrouter' ? 'OpenRouter' : 'المزوّد المخصص'}. حجم الصورة المرسلة: ${(image.size / 1024).toFixed(0)} KB.`, 'success');
           resultBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
