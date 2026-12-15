@@ -1,0 +1,13 @@
+{
+  "name": "ai-mechanics-solver-personal",
+  "version": "4.0.0",
+  "private": true,
+  "description": "Personal Vercel app for solving statics problems from images with Gemini, OpenRouter, or an OpenAI-compatible vision provider.",
+  "engines": {
+    "node": ">=20.x"
+  },
+  "scripts": {
+    "dev": "vercel dev",
+    "check": "node --check api/solve.js"
+  }
+}
